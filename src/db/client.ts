@@ -33,3 +33,12 @@ export function getDb() {
 export async function checkDatabaseConnection(): Promise<void> {
   await getPool().query("SELECT 1");
 }
+
+/** Cierra el pool compartido (útil en scripts y pruebas). */
+export async function closeDb(): Promise<void> {
+  if (globalForDb.__documentalPool) {
+    const pool = globalForDb.__documentalPool;
+    delete globalForDb.__documentalPool;
+    await pool.end();
+  }
+}

@@ -33,8 +33,9 @@ existe y dónde está.
 
 - Código, tablas y columnas en inglés (snake_case en la base). Interfaz y mensajes en español.
 - TypeScript en modo estricto. Toda entrada del usuario se valida en el servidor con Zod.
-- Lógica de negocio en src/modules/<modulo>/ (schema, service, validation). Las páginas no
-  consultan la base directamente.
+- Esquemas de Drizzle en `src/db/schema/` y exportados desde `src/db/schema/index.ts`.
+- Validación (Zod), servicios y lógica de negocio en `src/modules/<modulo>/`. Las páginas no
+  consultan la base directamente. Utilidades puras sin acceso a datos en `src/lib/`.
 - Cambios de esquema solo mediante migraciones versionadas. Nunca editar una migración ya
   aplicada.
 - Secretos en .env (fuera de git), con un .env.example sin valores reales.

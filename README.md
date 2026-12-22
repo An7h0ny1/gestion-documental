@@ -1,7 +1,7 @@
 # Gestion documental
 
 Sistema de búsqueda, indexación y consulta documental para archivos institucionales.
-Fase 1: cimientos del proyecto (sin funciones de negocio).
+Fase 2: base de datos (17 tablas del dominio + 3 tablas de Better Auth), migraciones y datos ficticios.
 
 ## Requisitos previos
 
@@ -34,6 +34,7 @@ Copy-Item .env.example .env
 
 3. Revisar `.env`. Para desarrollo local con Docker Compose, los valores de ejemplo funcionan tal cual.
    - `DATABASE_URL`: conexión PostgreSQL de la app.
+   - `TEST_DATABASE_URL`: conexión a la base exclusiva de pruebas de integración (`documental_test`).
    - `APP_URL`: URL base de la app.
    - `POSTGRES_*`: credenciales usadas por el contenedor `db`.
 
@@ -51,7 +52,13 @@ La inicialización del contenedor crea la base de pruebas `documental_test` (scr
 pnpm db:migrate
 ```
 
-6. Iniciar la aplicación:
+6. Cargar datos ficticios de desarrollo/demo (idempotente; bloqueado si `NODE_ENV=production`):
+
+```bash
+pnpm db:seed
+```
+
+7. Iniciar la aplicación:
 
 ```bash
 pnpm dev
@@ -69,8 +76,19 @@ Abrir [http://localhost:3000](http://localhost:3000).
 - `pnpm test`: ejecuta pruebas unitarias/integración con Vitest.
 - `pnpm test:e2e`: ejecuta pruebas E2E con Playwright.
 - `pnpm db:generate`: genera migraciones Drizzle a partir del esquema.
-- `pnpm db:migrate`: aplica migraciones Drizzle.
-- `pnpm db:seed`: ejecuta el script de seed (fase 1: sin datos de negocio).
+- `pnpm db:migrate`: aplica migraciones Drizzle (incluye `pg_trgm` y el trigger de solo inserción de `audit_event`).
+- `pnpm db:seed`: siembra datos ficticios una sola vez, en una transacción con advisory lock y marca `SEED` en `audit_event`.
+
+## Base de datos (Fase 2)
+
+- Esquemas Drizzle en `src/db/schema/`, exportados desde `src/db/schema/index.ts`.
+- 17 tablas del dominio + `session`, `account` y `verification` para Better Auth 1.4.18
+  (adaptadas a `app_user`, ids `BIGINT` y columnas `snake_case`; el mapeo de campos de Better Auth
+  se configura en Fase 3).
+- Todas las claves foráneas usan `ON DELETE RESTRICT`; los estados son `TEXT` con `CHECK`.
+- `audit_event` tiene un trigger en base de datos que impide `UPDATE`, `DELETE` y `TRUNCATE`.
+- Las pruebas de integración usan `TEST_DATABASE_URL` (debe apuntar a una base con `test` en el
+  nombre) y recrean su esquema desde las migraciones; nunca desactivan el trigger.
 
 ## Salud de la aplicación
 

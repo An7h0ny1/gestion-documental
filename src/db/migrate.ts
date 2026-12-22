@@ -9,7 +9,7 @@ const hasSqlMigrations = entries.some(
 );
 
 if (!hasSqlMigrations) {
-  console.log("db:migrate: no hay migraciones SQL para aplicar (fase 1).");
+  console.log("db:migrate: no hay migraciones SQL para aplicar.");
   process.exit(0);
 }
 
