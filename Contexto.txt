@@ -1,0 +1,163 @@
+1. Contexto y reglas del proyecto (entregar siempre)
+Qué se construye
+Sistema de búsqueda, indexación y consulta documental para archivos institucionales de una
+universidad. Primer caso de uso: nóminas históricas (ejemplo: hallar la planilla de 1976 donde
+aparece una docente). No reemplaza OneDrive ni el archivo físico: construye un índice de lo que
+existe y dónde está.
+Reglas que nunca se rompen
+• No modificar la clasificación archivística institucional ni inventar series, subseries o
+dependencias.
+• Unidad documental, archivo digital y dato contenido son tres cosas distintas. Una carpeta digital
+no es una unidad documental.
+• No inventar fechas ni ubicaciones. Desconocido se guarda como NULL y se muestra como "No
+registrado".
+• Distinguir siempre entre desconocido, registrado y verificado.
+• No fusionar ni asociar personas solo porque tienen el mismo nombre.
+• No presentar datos dudosos como confirmados.
+• No borrar documentos ni registros por parecer duplicados. Nada de ON DELETE CASCADE sobre
+datos documentales.
+• No expedir certificaciones oficiales.
+• Toda autorización se comprueba en el servidor, no solo ocultando botones.
+• No copiar números de identificación ni salarios a logs o mensajes de error.
+• Sin resultados, el texto es: "No se encontraron coincidencias en los documentos registrados en el
+sistema."
+• En desarrollo, pruebas y demo se usan SOLO datos ficticios.
+Convenciones
+• Código, tablas y columnas en inglés (snake_case en la base). Interfaz y mensajes en español.
+• TypeScript en modo estricto. Toda entrada del usuario se valida en el servidor con Zod.
+• Lógica de negocio en src/modules/<modulo>/ (schema, service, validation). Las páginas no
+consultan la base directamente.
+• Cambios de esquema solo mediante migraciones versionadas. Nunca editar una migración ya
+aplicada.
+• Secretos en .env (fuera de git), con un .env.example sin valores reales.
+• Cada fase termina con lint, typecheck, pruebas y build en verde.
+
+----------------------------------------------------------------------------
+
+Ajustes al diseño antes de programar
+Al pasar el diseño a tablas aparecen puntos que hay que cerrar. El agente debe seguir estas
+decisiones.
+Punto Decisión
+Better Auth necesita
+tablas de sesión y
+credenciales
+Las 17 tablas del dominio se mantienen; se agregan session, account y verification. Su tabla
+de usuario es app_user.
+"Registrar el resultado
+de la consulta" no tiene
+tabla
+Se guarda en audit_event con tipo CONSULTATION_RESULT.
+Clasificación en la
+unidad documental
+No hay columna clasificacion_id. Se usa unit_instrument_reference.
+Filtro por dependencia documentary_unit lleva producing_dependency_id, opcional.
+Referencia sin persona
+identificada
+person_document_reference.person_id admite NULL.
+Guardar historial sin
+copiar datos sensibles
+audit_event guarda los valores anteriores de los campos cambiados en una columna
+restringida; la identificación se enmascara y la tabla es de solo inserción.
+Varias ubicaciones
+simultáneas
+Una unidad puede tener más de una ubicación vigente; solo se prohíbe repetir el mismo par
+vigente.
+Estados independientes Descripción, identificación y localización no se mezclan. La localización se calcula a partir de
+archivos y ubicaciones.
+Acentos en la búsqueda El MVP guarda una columna normalizada (minúsculas, sin tildes). La búsqueda aproximada
+llega en la Fase 11.
+-----------------------------------------------------------------------------------------------
+
+Fase 2. Base de datos
+Objetivo
+Crear las 17 tablas del dominio con sus restricciones e índices, más datos ficticios. La base debe
+rechazar datos incoherentes aunque la aplicación tenga un error.
+Convenciones de todas las tablas
+• id BIGINT GENERATED ALWAYS AS IDENTITY como clave primaria.
+• created_at TIMESTAMPTZ NOT NULL DEFAULT now(); updated_at en las tablas editables.
+• Claves foráneas con ON DELETE RESTRICT.
+• Estados como TEXT con restricción CHECK (más fácil de ampliar que un ENUM).
+• Los códigos P-0001, U-0001 y A-0001 se forman en la aplicación a partir del id.
+Personas y documentos
+Tabla Columnas (* = obligatoria)
+person full_name*, name_search*, id_type, id_number, identity_status* (PENDING, VERIFIED,
+AMBIGUOUS), notes
+documentary_unit title*, title_search*, description, producing_dependency_id, unit_kind* (SIMPLE, COMPOUND,
+PENDING), start_year, start_month, start_day, end_year, end_month, end_day, medium,
+description_status* (PENDING, PARTIAL, VERIFIED), notes
+person_document_refer
+ence
+unit_id*, person_id, file_id, page, folio, name_as_written*, name_search*,
+identification_status* (PENDING, MATCHED, VERIFIED), evidence, notes, is_active*
+documentary_type name* (único), description, is_active*
+unit_documentary_type unit_id*, type_id*; único (unit_id, type_id)
+Archivos
+Tabla Columnas (* = obligatoria)
+digital_file file_name*, format*, mime_type, repository (ONEDRIVE, LOCAL, OTHER), original_path,
+external_ref, size_bytes, sha256, location_status* (LOCATED, INACCESSIBLE, NOT_FOUND,
+PENDING), digitized_on
+unit_file unit_id*, file_id*, sequence, initial_page, final_page, relation_status* (CONFIRMED, PENDING),
+is_active*
+Clasificación y ubicación
+Tabla Columnas (* = obligatoria)
+dependency name*, code, parent_id, valid_from, valid_to, status* (CURRENT, HISTORICAL)
+archival_instrument name*, instrument_type* (CCD, TRD, TVD, OTHER), version*, approved_on, valid_from,
+valid_to, approval_reference
+instrument_entry instrument_id*, dependency_id*, code, series*, subseries, valid_from, valid_to
+unit_instrument_referen
+ce
+unit_id*, entry_id*, status* (CONFIRMED, PENDING), notes, is_active*
+physical_location name*, location_type* (DEPOSIT, SHELF, LEVEL, BOX, FOLDER, OTHER), parent_id, notes,
+status*
+unit_location unit_id*, location_id*, start_date, end_date, status* (CURRENT, HISTORICAL, PENDING), notes
+Sistema de consulta documental · Plan de construcción por fases 10
+Seguridad
+Tabla Columnas (* = obligatoria)
+app_user name*, email* (único), username (único), status* (ACTIVE, INACTIVE), más los campos que
+exija Better Auth
+role name* (único)
+user_role user_id*, role_id*; único (user_id, role_id)
+audit_event user_id, operation*, entity, entity_id, occurred_at*, detail JSONB, previous_values JSONB
+Restricciones obligatorias
+-- Fechas parciales (repetir para end_*)
+CHECK (start_month IS NULL OR start_year IS NOT NULL)
+CHECK (start_day IS NULL OR start_month IS NOT NULL)
+CHECK (start_month IS NULL OR start_month BETWEEN 1 AND 12)
+CHECK (start_day IS NULL OR start_day BETWEEN 1 AND 31)
+-- Orden del rango según la precisión disponible
+CHECK (start_year IS NULL OR end_year IS NULL OR start_year < end_year
+OR (start_year = end_year AND (start_month IS NULL OR end_month IS NULL
+OR start_month < end_month OR (start_month = end_month
+AND (start_day IS NULL OR end_day IS NULL OR start_day <= end_day)))))
+-- Identificación: única solo cuando fue comprobada
+CREATE UNIQUE INDEX ux_person_ident ON person (id_type, id_number)
+WHERE identity_status = 'VERIFIED' AND id_number IS NOT NULL;
+-- No duplicar relaciones vigentes
+CREATE UNIQUE INDEX ux_unit_file ON unit_file
+(unit_id, file_id, COALESCE(initial_page,0)) WHERE is_active;
+CREATE UNIQUE INDEX ux_unit_loc ON unit_location (unit_id, location_id)
+WHERE end_date IS NULL;
+Además: id_type e id_number van juntos o ambos NULL; una identidad VERIFIED no puede tener
+nombre vacío; page e initial_page mayores que 0; final_page mayor o igual que initial_page;
+end_date y valid_to no anteriores a su inicio; una referencia VERIFIED o MATCHED exige person_id.
+Las fechas imposibles (31 de febrero) se validan en la aplicación.
+Índices
+person(name_search), person_document_reference(name_search),
+person_document_reference(person_id), person_document_reference(unit_id),
+documentary_unit(start_year, end_year), documentary_unit(title_search),
+documentary_unit(producing_dependency_id), digital_file(file_name) y todas las claves foráneas de
+las tablas puente. Para búsquedas "contiene", activar pg_trgm y crear índices GIN en las columnas
+name_search y title_search.
+Datos de prueba (db:seed)
+Ficticios y repetibles: 2 dependencias, 1 instrumento marcado FICTICIO, 40 personas (con dos
+homónimos), 15 unidades (varias con solo el año), 30 archivos, una unidad con tres JPG, un PDF
+compartido por dos unidades, referencias sin identificar y una caja trasladada. El seed se niega a
+ejecutarse si NODE_ENV es production.
+Fuera de alcance
+Pantallas y tablas de OCR.
+Criterios de aceptación
+• Las migraciones se aplican sobre una base vacía y db:seed puede repetirse sin duplicar.
+• Pruebas de integración demuestran que la base rechaza: mes sin año, rango invertido, archivo
+inexistente, relación duplicada, identificación verificada repetida y borrado de una persona con
+referencias.
+• Dos personas con el mismo nombre se aceptan.

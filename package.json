@@ -1,27 +1,43 @@
 {
-  "name": "gestion-documental-scaffold",
+  "name": "gestion-documental",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.12.3",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/db/migrate.ts",
+    "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.2",
     "next": "16.5.3",
+    "pg": "8.20.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.3.6"
   },
   "devDependencies": {
+    "@playwright/test": "1.59.1",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
+    "@types/node": "20.19.43",
+    "@types/pg": "8.20.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.10",
+    "eslint": "10.17.0",
     "eslint-config-next": "16.5.3",
+    "eslint-config-prettier": "10.1.8",
+    "prettier": "3.8.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
-  },
-  "packageManager": "pnpm@10.12.3"
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.6"
+  }
 }
