@@ -10,13 +10,7 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
-import {
-  createdAt,
-  identityId,
-  optionalRestrictedRef,
-  restrictedRef,
-  updatedAt,
-} from "./common";
+import { createdAt, identityId, optionalRestrictedRef, restrictedRef, updatedAt } from "./common";
 
 export const appUser = pgTable(
   "app_user",
@@ -28,19 +22,12 @@ export const appUser = pgTable(
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
     username: text("username").unique(),
-    status: text("status")
-      .notNull()
-      .default("ACTIVE")
-      .$type<"ACTIVE" | "INACTIVE">(),
+    status: text("status").notNull().default("ACTIVE").$type<"ACTIVE" | "INACTIVE">(),
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
-    check(
-      "ck_app_user_status",
-      sql`${table.status} IN ('ACTIVE', 'INACTIVE')`,
-    ),
-  ],
+  (table) => [check("ck_app_user_status", sql`${table.status} IN ('ACTIVE', 'INACTIVE')`)],
 );
 
 export const role = pgTable("role", {
@@ -73,9 +60,7 @@ export const auditEvent = pgTable(
     operation: text("operation").notNull(),
     entity: text("entity"),
     entityId: bigint("entity_id", { mode: "number" }),
-    occurredAt: timestamp("occurred_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
     detail: jsonb("detail"),
     previousValues: jsonb("previous_values"),
     createdAt: createdAt(),

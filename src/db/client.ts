@@ -30,6 +30,9 @@ export function getDb() {
   return drizzle({ client: getPool() });
 }
 
+export type Db = ReturnType<typeof getDb>;
+export type DbExecutor = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
+
 export async function checkDatabaseConnection(): Promise<void> {
   await getPool().query("SELECT 1");
 }

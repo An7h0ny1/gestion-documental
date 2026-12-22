@@ -68,96 +68,39 @@ Acentos en la búsqueda El MVP guarda una columna normalizada (minúsculas, sin 
 llega en la Fase 11.
 -----------------------------------------------------------------------------------------------
 
-Fase 2. Base de datos
+Fase 3. Usuarios, permisos y auditoría
 Objetivo
-Crear las 17 tablas del dominio con sus restricciones e índices, más datos ficticios. La base debe
-rechazar datos incoherentes aunque la aplicación tenga un error.
-Convenciones de todas las tablas
-• id BIGINT GENERATED ALWAYS AS IDENTITY como clave primaria.
-• created_at TIMESTAMPTZ NOT NULL DEFAULT now(); updated_at en las tablas editables.
-• Claves foráneas con ON DELETE RESTRICT.
-• Estados como TEXT con restricción CHECK (más fácil de ampliar que un ENUM).
-• Los códigos P-0001, U-0001 y A-0001 se forman en la aplicación a partir del id.
-Personas y documentos
-Tabla Columnas (* = obligatoria)
-person full_name*, name_search*, id_type, id_number, identity_status* (PENDING, VERIFIED,
-AMBIGUOUS), notes
-documentary_unit title*, title_search*, description, producing_dependency_id, unit_kind* (SIMPLE, COMPOUND,
-PENDING), start_year, start_month, start_day, end_year, end_month, end_day, medium,
-description_status* (PENDING, PARTIAL, VERIFIED), notes
-person_document_refer
-ence
-unit_id*, person_id, file_id, page, folio, name_as_written*, name_search*,
-identification_status* (PENDING, MATCHED, VERIFIED), evidence, notes, is_active*
-documentary_type name* (único), description, is_active*
-unit_documentary_type unit_id*, type_id*; único (unit_id, type_id)
-Archivos
-Tabla Columnas (* = obligatoria)
-digital_file file_name*, format*, mime_type, repository (ONEDRIVE, LOCAL, OTHER), original_path,
-external_ref, size_bytes, sha256, location_status* (LOCATED, INACCESSIBLE, NOT_FOUND,
-PENDING), digitized_on
-unit_file unit_id*, file_id*, sequence, initial_page, final_page, relation_status* (CONFIRMED, PENDING),
-is_active*
-Clasificación y ubicación
-Tabla Columnas (* = obligatoria)
-dependency name*, code, parent_id, valid_from, valid_to, status* (CURRENT, HISTORICAL)
-archival_instrument name*, instrument_type* (CCD, TRD, TVD, OTHER), version*, approved_on, valid_from,
-valid_to, approval_reference
-instrument_entry instrument_id*, dependency_id*, code, series*, subseries, valid_from, valid_to
-unit_instrument_referen
-ce
-unit_id*, entry_id*, status* (CONFIRMED, PENDING), notes, is_active*
-physical_location name*, location_type* (DEPOSIT, SHELF, LEVEL, BOX, FOLDER, OTHER), parent_id, notes,
-status*
-unit_location unit_id*, location_id*, start_date, end_date, status* (CURRENT, HISTORICAL, PENDING), notes
-Sistema de consulta documental · Plan de construcción por fases 10
-Seguridad
-Tabla Columnas (* = obligatoria)
-app_user name*, email* (único), username (único), status* (ACTIVE, INACTIVE), más los campos que
-exija Better Auth
-role name* (único)
-user_role user_id*, role_id*; único (user_id, role_id)
-audit_event user_id, operation*, entity, entity_id, occurred_at*, detail JSONB, previous_values JSONB
-Restricciones obligatorias
--- Fechas parciales (repetir para end_*)
-CHECK (start_month IS NULL OR start_year IS NOT NULL)
-CHECK (start_day IS NULL OR start_month IS NOT NULL)
-CHECK (start_month IS NULL OR start_month BETWEEN 1 AND 12)
-CHECK (start_day IS NULL OR start_day BETWEEN 1 AND 31)
--- Orden del rango según la precisión disponible
-CHECK (start_year IS NULL OR end_year IS NULL OR start_year < end_year
-OR (start_year = end_year AND (start_month IS NULL OR end_month IS NULL
-OR start_month < end_month OR (start_month = end_month
-AND (start_day IS NULL OR end_day IS NULL OR start_day <= end_day)))))
--- Identificación: única solo cuando fue comprobada
-CREATE UNIQUE INDEX ux_person_ident ON person (id_type, id_number)
-WHERE identity_status = 'VERIFIED' AND id_number IS NOT NULL;
--- No duplicar relaciones vigentes
-CREATE UNIQUE INDEX ux_unit_file ON unit_file
-(unit_id, file_id, COALESCE(initial_page,0)) WHERE is_active;
-CREATE UNIQUE INDEX ux_unit_loc ON unit_location (unit_id, location_id)
-WHERE end_date IS NULL;
-Además: id_type e id_number van juntos o ambos NULL; una identidad VERIFIED no puede tener
-nombre vacío; page e initial_page mayores que 0; final_page mayor o igual que initial_page;
-end_date y valid_to no anteriores a su inicio; una referencia VERIFIED o MATCHED exige person_id.
-Las fechas imposibles (31 de febrero) se validan en la aplicación.
-Índices
-person(name_search), person_document_reference(name_search),
-person_document_reference(person_id), person_document_reference(unit_id),
-documentary_unit(start_year, end_year), documentary_unit(title_search),
-documentary_unit(producing_dependency_id), digital_file(file_name) y todas las claves foráneas de
-las tablas puente. Para búsquedas "contiene", activar pg_trgm y crear índices GIN en las columnas
-name_search y title_search.
-Datos de prueba (db:seed)
-Ficticios y repetibles: 2 dependencias, 1 instrumento marcado FICTICIO, 40 personas (con dos
-homónimos), 15 unidades (varias con solo el año), 30 archivos, una unidad con tres JPG, un PDF
-compartido por dos unidades, referencias sin identificar y una caja trasladada. El seed se niega a
-ejecutarse si NODE_ENV es production.
-Fuera de alcance
-Pantallas y tablas de OCR.
+Que nadie vea ni cambie nada sin identificarse y que las operaciones importantes queden
+registradas.
+Tareas
+1. Integrar Better Auth con el adaptador de Drizzle, mapeando su usuario a app_user e
+identificadores numéricos (verificar la opción en la documentación de la versión instalada).
+2. Inicio de sesión con correo y contraseña. Sin registro público: las cuentas las crea un
+administrador.
+3. Contraseña mínima de 12 caracteres, límite de intentos, sesión con cookie HttpOnly, Secure en
+producción y SameSite; cierre por inactividad.
+4. Script pnpm user:create-admin que pide los datos por consola.
+5. Pantalla de administración: crear, desactivar y asignar roles. Un usuario inactivo pierde sus
+sesiones al instante. No se puede quitar el último administrador.
+6. Crear src/modules/auth/permissions.ts con una función requirePermission() usada en TODA
+acción y ruta del servidor.
+7. Crear audit.record() que se ejecute en la misma transacción que el cambio.
+8. Trigger en PostgreSQL que impida UPDATE y DELETE sobre audit_event.
+Matriz de permisos inicial
+Acción Consulta Registro Validador Admin
+Buscar y ver registros Sí Sí Sí No
+Abrir archivos Sí Sí Sí No
+Ver número de identificación completo No Sí Sí No
+Crear y editar registros No Sí No No
+Marcar como verificado No No Sí No
+Gestionar usuarios y roles No No No Sí
+Ver auditoría No No No Sí
+Un usuario puede acumular roles. La universidad debe confirmar esta matriz.
+Eventos a auditar
+LOGIN_OK, LOGIN_FAILED, CREATE, UPDATE, DEACTIVATE, VERIFY, ROLE_CHANGE,
+VIEW_PROTECTED, FILE_OPEN, CONSULTATION_RESULT. Nunca guardar contraseñas ni tokens.
 Criterios de aceptación
-• Las migraciones se aplican sobre una base vacía y db:seed puede repetirse sin duplicar.
-• Pruebas de integración demuestran que la base rechaza: mes sin año, rango invertido, archivo
-inexistente, relación duplicada, identificación verificada repetida y borrado de una persona con
-referencias.
-• Dos personas con el mismo nombre se aceptan.
+• Sin sesión, toda ruta salvo inicio de sesión y health redirige o responde 401.
+• Una prueba por cada celda "No" de la matriz obtiene 403 llamando al servidor directamente.
+• Un intento de modificar audit_event por SQL falla.
+• Ningún log muestra contraseñas ni identificaciones.

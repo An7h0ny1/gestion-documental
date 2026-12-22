@@ -1,17 +1,78 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fafaf9;
-  --foreground: #1c1917;
+  --background: #f5ede1;
+  --foreground: #1f1b15;
+  --light-primary: #1e4631;
+  --light-on-primary: #ffffff;
+  --light-primary-container: #dce7df;
+  --light-on-primary-container: #0e291b;
+  --light-secondary: #76593e;
+  --light-on-secondary: #ffffff;
+  --light-secondary-container: #efe3d5;
+  --light-on-secondary-container: #3d2b1a;
+  --light-surface: #f5ede1;
+  --light-surface-container-low: #fffdf9;
+  --light-surface-container: #eae1d6;
+  --light-surface-container-high: #e1d9ce;
+  --light-on-surface: #1f1b15;
+  --light-on-surface-variant: #4d463d;
+  --light-outline: #6e675e;
+  --light-outline-variant: #c9bfb0;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-light-primary: var(--light-primary);
+  --color-light-on-primary: var(--light-on-primary);
+  --color-light-primary-container: var(--light-primary-container);
+  --color-light-on-primary-container: var(--light-on-primary-container);
+  --color-light-secondary: var(--light-secondary);
+  --color-light-on-secondary: var(--light-on-secondary);
+  --color-light-secondary-container: var(--light-secondary-container);
+  --color-light-on-secondary-container: var(--light-on-secondary-container);
+  --color-light-surface: var(--light-surface);
+  --color-light-surface-container-low: var(--light-surface-container-low);
+  --color-light-surface-container: var(--light-surface-container);
+  --color-light-surface-container-high: var(--light-surface-container-high);
+  --color-light-on-surface: var(--light-on-surface);
+  --color-light-on-surface-variant: var(--light-on-surface-variant);
+  --color-light-outline: var(--light-outline);
+  --color-light-outline-variant: var(--light-outline-variant);
+
+  --font-headline: "Libre Franklin", "Segoe UI", sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-label: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-mono: "Source Code Pro", monospace;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+
+  --text-headline-lg: 24px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 28px;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 24px;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 22px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 16px;
+  --text-mono-sm: 13px;
+  --text-mono-sm--line-height: 18px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--light-surface);
+  color: var(--light-on-surface);
+  font-family: var(--font-body);
 }

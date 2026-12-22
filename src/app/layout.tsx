@@ -1,47 +1,86 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { hasPermission } from "@/modules/auth/permissions";
+import { getSessionContext } from "@/modules/auth/session";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Consulta documental",
-  description: "Sistema de búsqueda, indexación y consulta documental institucional.",
+  title: "Consulta Documental Universitaria",
+  description: "Sistema interno de consulta documental universitaria.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const session = await getSessionContext();
+  const canManageUsers = session ? hasPermission(session.roles, "MANAGE_USERS") : false;
+
   return (
     <html lang="es">
-      <body className="min-h-screen bg-stone-50 text-stone-900 antialiased">
-        <div className="flex min-h-screen flex-col">
-          <header className="border-b border-stone-200 bg-white">
-            <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
-                  Sistema institucional
-                </p>
-                <h1 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl">
-                  Consulta documental
-                </h1>
-              </div>
-              <p className="hidden text-sm text-stone-500 sm:block">
-                Búsqueda e indexación documental
-              </p>
+      <body className="bg-light-surface text-light-on-surface font-body antialiased">
+        <div className="min-h-screen flex flex-col">
+          <header className="bg-light-surface-container-low border-b border-light-outline-variant">
+            <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-gutter-md px-gutter-md py-gutter-md sm:px-gutter-lg">
+              <Link
+                href="/"
+                className="flex items-center gap-gutter-sm rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+              >
+                <svg
+                  className="h-6 w-6 text-light-on-surface"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  aria-hidden="true"
+                >
+                  <path d="M3 10h18M5 10v9M9 10v9M15 10v9M19 10v9M2 19h20M12 3l9 4H3l9-4Z" />
+                </svg>
+                <span className="font-headline text-title-md font-semibold">
+                  Consulta Documental Universitaria
+                </span>
+              </Link>
+
+              <nav
+                aria-label="Navegación principal"
+                className="flex flex-wrap items-center gap-gutter-sm"
+              >
+                {session ? (
+                  <>
+                    <Link
+                      href="/"
+                      className="rounded border border-light-outline-variant px-gutter-md py-gutter-xs font-label text-label-lg text-light-on-surface transition-colors hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                    >
+                      Inicio
+                    </Link>
+                    {canManageUsers ? (
+                      <Link
+                        href="/admin/users"
+                        className="rounded border border-light-outline-variant px-gutter-md py-gutter-xs font-label text-label-lg text-light-on-surface transition-colors hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                      >
+                        Administración de usuarios
+                      </Link>
+                    ) : null}
+                    <SignOutButton />
+                  </>
+                ) : (
+                  <Link
+                    href="/login"
+                    className="rounded bg-light-primary px-gutter-md py-gutter-xs font-label text-label-lg text-light-on-primary transition-colors hover:bg-light-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                  >
+                    Inicio de sesión
+                  </Link>
+                )}
+              </nav>
             </div>
-            <nav
-              aria-label="Navegación principal"
-              className="border-t border-stone-100 bg-stone-50"
-            >
-              <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2 sm:px-6">
-                <span className="text-sm text-stone-500">Navegación disponible próximamente.</span>
-              </div>
-            </nav>
           </header>
 
-          <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-8 sm:px-6">
-            {children}
-          </main>
+          <main className="flex-1">{children}</main>
 
-          <footer className="border-t border-stone-200 bg-white">
-            <div className="mx-auto w-full max-w-6xl px-4 py-4 text-sm text-stone-500 sm:px-6">
-              Consulta documental · Uso institucional
+          <footer className="border-t border-light-outline-variant bg-light-surface-container-low">
+            <div className="mx-auto w-full max-w-6xl px-gutter-md py-gutter-md sm:px-gutter-lg">
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Sistema interno de consulta documental universitaria · La autorización y las reglas
+                de rol se validan en el servidor.
+              </p>
             </div>
           </footer>
         </div>

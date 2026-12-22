@@ -10,6 +10,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    setupFiles: ["tests/integration/setup.ts"],
     clearMocks: true,
+    // Las pruebas de integración comparten una única base identificada como test.
+    fileParallelism: false,
   },
 });

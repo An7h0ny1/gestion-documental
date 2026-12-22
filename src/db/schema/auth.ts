@@ -9,8 +9,8 @@ import { appUser } from "./security";
 
 /**
  * Tablas exigidas por Better Auth 1.4.18 (getAuthTables), adaptadas a
- * ids BIGINT y nombres de columna snake_case. En Fase 3 se configurarán los
- * `fieldName` de Better Auth para que coincidan con estas columnas.
+ * ids BIGINT y columnas snake_case. Better Auth usa los nombres JS camelCase
+ * de Drizzle y el adaptador traduce a estas columnas.
  */
 export const session = pgTable(
   "session",

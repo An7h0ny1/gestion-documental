@@ -26,4 +26,25 @@ describe("validateEnv", () => {
       }),
     ).toThrowError(/APP_URL/);
   });
+
+  it("exige AUDIT_HMAC_SECRET en producción", () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://usuario:contrasena@127.0.0.1:5432/documental",
+        APP_URL: "http://localhost:3000",
+      }),
+    ).toThrowError(/AUDIT_HMAC_SECRET/);
+  });
+
+  it("exige BETTER_AUTH_SECRET en producción", () => {
+    expect(() =>
+      validateEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://usuario:contrasena@127.0.0.1:5432/documental",
+        APP_URL: "http://localhost:3000",
+        AUDIT_HMAC_SECRET: "audit-secret-0123456789abcdef0123456789",
+      }),
+    ).toThrowError(/BETTER_AUTH_SECRET/);
+  });
 });

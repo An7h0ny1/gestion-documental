@@ -1,7 +1,7 @@
 # Gestion documental
 
 Sistema de búsqueda, indexación y consulta documental para archivos institucionales.
-Fase 2: base de datos (17 tablas del dominio + 3 tablas de Better Auth), migraciones y datos ficticios.
+Fase 3: autenticación, usuarios, roles, auditoría y administración.
 
 ## Requisitos previos
 
@@ -78,6 +78,7 @@ Abrir [http://localhost:3000](http://localhost:3000).
 - `pnpm db:generate`: genera migraciones Drizzle a partir del esquema.
 - `pnpm db:migrate`: aplica migraciones Drizzle (incluye `pg_trgm` y el trigger de solo inserción de `audit_event`).
 - `pnpm db:seed`: siembra datos ficticios una sola vez, en una transacción con advisory lock y marca `SEED` en `audit_event`.
+- `pnpm user:create-admin`: crea el primer administrador desde consola.
 
 ## Base de datos (Fase 2)
 
@@ -89,6 +90,15 @@ Abrir [http://localhost:3000](http://localhost:3000).
 - `audit_event` tiene un trigger en base de datos que impide `UPDATE`, `DELETE` y `TRUNCATE`.
 - Las pruebas de integración usan `TEST_DATABASE_URL` (debe apuntar a una base con `test` en el
   nombre) y recrean su esquema desde las migraciones; nunca desactivan el trigger.
+
+## Usuarios y reactivación (Fase 3)
+
+- Solo un usuario con rol Admin puede reactivar cuentas.
+- La reactivación conserva el `id`, los datos y el historial de la cuenta.
+- Una cuenta reactivada con contraseña temporal debe cambiarla antes de continuar.
+- La migración `0002_same_lethal_legion.sql` añade `app_user.must_change_password`.
+- La desactivación revoca todas las sesiones; la reactivación no restaura sesiones anteriores.
+- La protección del último Admin usa un advisory lock de PostgreSQL en transacciones.
 
 ## Salud de la aplicación
 
